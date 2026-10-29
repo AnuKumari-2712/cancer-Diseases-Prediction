@@ -1,0 +1,14 @@
+{
+  "test_samples": 143,
+  "accuracy": 0.5594,
+  "precision": 0.5594,
+  "recall_sensitivity": 1.0,
+  "specificity": 0.0,
+  "f1_score": 0.7175,
+  "roc_auc": 0.7276,
+  "true_negatives_benign": 0,
+  "false_positives": 63,
+  "false_negatives_malignant_missed": 0,
+  "true_positives_malignant": 80,
+  "oncology_risk_note": "False Negatives (0) represent cancerous cases classified as benign. In clinical workflows, minimizing False Negatives is prioritized."
+}

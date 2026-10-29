@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Trained models & large artifacts (can keep lightweight final weight or ignore large checkpoints)
+# models/*.h5
+# models/*.keras
+
+# Dataset raw downloads (if zipped)
+dataset/*.zip
+dataset/*.tar.gz
+dataset/*.rar
+
+# Operating System files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+

@@ -1,5 +1,5 @@
 """
-Inference and Prediction Pipeline Module
+Inference, Validation, and Explainability Prediction Pipeline
 Cancer Image Classification System
 """
 
@@ -7,14 +7,14 @@ import os
 import sys
 import logging
 from pathlib import Path
-from typing import Dict, Any, Union, Optional
+from typing import Dict, Any, Union, Optional, Tuple
+from PIL import Image, UnidentifiedImageError
+import numpy as np
 
 # Ensure workspace root is in sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-from PIL import Image, UnidentifiedImageError
-import numpy as np
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -47,7 +47,6 @@ def load_classification_model(model_path: str = "models/cancer_cnn.keras"):
             "Please train the model first by running 'python src/train.py'."
         )
 
-    # Return cached model if path matches
     if _CACHED_MODEL is not None and _CACHED_MODEL_PATH == str(model_file.resolve()):
         return _CACHED_MODEL
 
@@ -75,7 +74,6 @@ def validate_image_input(image_input: Union[str, Path, bytes, Any]) -> Image.Ima
             if p.stat().st_size == 0:
                 raise ImageValidationError(f"File is empty (0 bytes): {p}")
             
-            # Read first few bytes to verify header
             with open(p, "rb") as f:
                 header = f.read(32)
                 if not header:
@@ -83,7 +81,6 @@ def validate_image_input(image_input: Union[str, Path, bytes, Any]) -> Image.Ima
 
             pil_img = Image.open(p)
         elif hasattr(image_input, "read"):
-            # Streamlit UploadedFile or file-like object
             image_input.seek(0)
             data = image_input.read()
             if len(data) == 0:
@@ -103,7 +100,7 @@ def validate_image_input(image_input: Union[str, Path, bytes, Any]) -> Image.Ima
         # Verify integrity
         pil_img.verify()
 
-        # Re-open after verify (verify closes file stream in PIL)
+        # Re-open after verify
         if isinstance(image_input, (str, Path)):
             pil_img = Image.open(image_input)
         elif hasattr(image_input, "seek"):
@@ -137,7 +134,8 @@ def preprocess_for_inference(pil_img: Image.Image, target_size=(224, 224)) -> np
 def predict_cancer(
     image_input: Union[str, Path, bytes, Any],
     model_path: str = "models/cancer_cnn.keras",
-    threshold: float = 0.50
+    threshold: float = 0.50,
+    include_gradcam: bool = False
 ) -> Dict[str, Any]:
     """
     Executes an end-to-end classification on the input image.
@@ -146,6 +144,7 @@ def predict_cancer(
     - Never uses mock or hardcoded predictions.
     - Performs strict validation on image integrity.
     - Accurately runs model forward pass and computes probabilities.
+    - Optionally generates Grad-CAM explainability heatmap.
     """
     # 1. Validation
     pil_img = validate_image_input(image_input)
@@ -167,14 +166,14 @@ def predict_cancer(
     confidence = malignant_prob if is_malignant else benign_prob
 
     # Risk level classification
-    if malignant_prob >= 0.70:
+    if malignant_prob >= 0.75:
         risk_level = "High Probability of Malignancy"
     elif malignant_prob >= 0.40:
         risk_level = "Borderline / Intermediate Suspicion"
     else:
         risk_level = "Low Probability of Malignancy (Likely Benign)"
 
-    return {
+    result = {
         "prediction": predicted_class,
         "is_malignant": bool(is_malignant),
         "confidence": round(float(confidence), 4),
@@ -189,6 +188,22 @@ def predict_cancer(
         "disclaimer": "FOR RESEARCH & EDUCATIONAL USE ONLY. NOT A MEDICAL DIAGNOSIS."
     }
 
+    # 5. Optional Explainability (Grad-CAM)
+    if include_gradcam:
+        try:
+            from src.gradcam import compute_gradcam_heatmap, generate_gradcam_overlay
+            heatmap = compute_gradcam_heatmap(model, tensor)
+            colored_heatmap, superimposed = generate_gradcam_overlay(pil_img, heatmap)
+            result["gradcam_heatmap"] = colored_heatmap
+            result["gradcam_overlay"] = superimposed
+            result["gradcam_available"] = True
+        except Exception as ex:
+            logger.warning("Grad-CAM generation failed: %s", ex)
+            result["gradcam_available"] = False
+            result["gradcam_error"] = str(ex)
+
+    return result
+
 
 if __name__ == "__main__":
     import argparse
@@ -196,9 +211,13 @@ if __name__ == "__main__":
     parser.add_argument("--image", type=str, required=True, help="Path to input image file")
     parser.add_argument("--model", type=str, default="models/cancer_cnn.keras", help="Path to trained model")
     parser.add_argument("--threshold", type=float, default=0.50, help="Classification decision threshold")
+    parser.add_argument("--gradcam", action="store_true", help="Generate Grad-CAM heatmap")
     args = parser.parse_args()
 
-    result = predict_cancer(args.image, model_path=args.model, threshold=args.threshold)
+    res = predict_cancer(args.image, model_path=args.model, threshold=args.threshold, include_gradcam=args.gradcam)
     print("\n--- Diagnostic Prediction Result ---")
-    for k, v in result.items():
-        print(f"{k}: {v}")
+    for k, v in res.items():
+        if k not in ["gradcam_heatmap", "gradcam_overlay"]:
+            print(f"{k}: {v}")
+    if res.get("gradcam_available"):
+        print("Grad-CAM overlay successfully computed.")

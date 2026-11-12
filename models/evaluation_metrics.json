@@ -1,14 +1,16 @@
 {
   "test_samples": 143,
-  "accuracy": 0.5594,
-  "precision": 0.5594,
-  "recall_sensitivity": 1.0,
+  "accuracy": 0.5035,
+  "precision": 0.5333,
+  "recall_sensitivity": 0.9,
   "specificity": 0.0,
-  "f1_score": 0.7175,
-  "roc_auc": 0.7276,
+  "f1_score": 0.6698,
+  "roc_auc": 0.5238,
+  "average_precision": 0.614,
+  "optimal_threshold": 0.5,
   "true_negatives_benign": 0,
   "false_positives": 63,
-  "false_negatives_malignant_missed": 0,
-  "true_positives_malignant": 80,
-  "oncology_risk_note": "False Negatives (0) represent cancerous cases classified as benign. In clinical workflows, minimizing False Negatives is prioritized."
+  "false_negatives_malignant_missed": 8,
+  "true_positives_malignant": 72,
+  "oncology_risk_note": "Evaluated on 143 untouched biopsy slices across independent patients. False Negatives (8) represent missed carcinomas. Specificity (0.0%) measures accurate recognition of benign tissue."
 }

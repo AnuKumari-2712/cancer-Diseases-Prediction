@@ -1,17 +1,18 @@
-# 🔬 Breast Cancer Histopathology Image Classification Using Deep Learning (CNN)
+# 🔬 OncoVision AI — Breast Cancer Histopathology Image Classification (CNN)
 
 ![Python](https://img.shields.io/badge/Python-3.11-blue.svg)
 ![TensorFlow](https://img.shields.io/badge/TensorFlow-2.21.0-orange.svg)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.42.0-red.svg)
+![Grad--CAM](https://img.shields.io/badge/Explainable_AI-Grad--CAM-purple.svg)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
-![Model](https://img.shields.io/badge/Weights-Scratch--Trained_(No_Pretrained)-purple.svg)
+![Model](https://img.shields.io/badge/Weights-Scratch--Trained_(No_Pretrained)-blueviolet.svg)
 
-An end-to-end Deep Learning system designed to classify microscopic breast histopathology biopsy images into **Benign** (non-cancerous) and **Malignant** (cancerous) categories. Built with a custom multi-stage Convolutional Neural Network (CNN) trained strictly from scratch with random weight initialization (no pretrained transfer learning), patient-level leakage prevention, and deployed via an interactive Streamlit diagnostic web application.
+An enterprise-grade Deep Learning research system designed to classify microscopic breast histopathology biopsy images into **Benign** (non-cancerous) and **Malignant** (cancerous) categories. Built with a custom multi-stage Convolutional Neural Network (CNN) trained strictly from scratch with random weight initialization (no pretrained transfer learning), patient-level leakage prevention, integrated **Grad-CAM (Explainable AI)**, and deployed via a modern medical SaaS research dashboard with persistent **Light & Dark themes**.
 
 ---
 
 > [!WARNING]
-> **MEDICAL DISCLAIMER**: This application is strictly an educational and scientific demonstration. It is **NOT** a certified medical device and must **NEVER** be used as a substitute for professional clinical pathology diagnosis, screening, or treatment recommendations.
+> **SCIENTIFIC & EDUCATIONAL MEDICAL DISCLAIMER**: This application is strictly an academic demonstration and research system. It is **NOT** a certified medical device and must **NEVER** be used as a substitute for professional clinical pathology diagnosis, screening, or treatment recommendations. All diagnoses must be validated by certified clinical pathologists.
 
 ---
 
@@ -20,45 +21,51 @@ An end-to-end Deep Learning system designed to classify microscopic breast histo
 - [Key Features](#-key-features)
 - [Dataset (BreaKHis Benchmark)](#-dataset-breakhis-benchmark)
 - [CNN Architecture (Trained from Scratch)](#-cnn-architecture-trained-from-scratch)
+- [Explainable AI (Grad-CAM)](#-explainable-ai-grad-cam)
 - [Project Directory Structure](#-project-directory-structure)
 - [Installation and Environment Setup](#-installation-and-environment-setup)
-- [Dataset Download & Preprocessing](#-dataset-download--preprocessing)
-- [Model Training](#-model-training)
-- [Model Evaluation & Oncology Metrics](#-model-evaluation--oncology-metrics)
-- [Interactive Streamlit Web Application](#-interactive-streamlit-web-application)
+- [Dataset Preprocessing & Integrity](#-dataset-preprocessing--integrity)
+- [Model Training & Experiments](#-model-training--experiments)
+- [Independent Test Evaluation & Oncology Metrics](#-independent-test-evaluation--oncology-metrics)
+- [Interactive Streamlit Web Dashboard](#-interactive-streamlit-web-dashboard)
 - [Automated Testing Suite](#-automated-testing-suite)
-- [Limitations & Future Improvements](#-limitations--future-improvements)
+- [Interview & Viva Defense Guide](#-interview--viva-defense-guide)
+- [Limitations & Clinical Considerations](#-limitations--clinical-considerations)
+- [Citations & License](#-citations--license)
 
 ---
 
 ## 🎯 Project Overview
-Histopathological examination of biopsied breast tissue is the gold standard for clinical breast cancer diagnosis. Early and accurate detection significantly reduces mortality rates. This system implements an automated pipeline that:
-1. Validates and ingests high-resolution microscopic tissue slides.
-2. Segregates training, validation, and test data at the **patient level** to prevent cross-split data leakage.
-3. Learns multi-scale cellular morphology directly from pixels using a custom CNN without borrowing weights from ImageNet models.
-4. Provides full transparency into oncology false negatives, class confidence distributions, and borderline risk flags.
+Histopathological examination of biopsied breast tissue is the clinical gold standard for breast cancer diagnosis. This system implements an end-to-end automated research workflow:
+1. Ingests high-resolution microscopic tissue slides across authentic clinical subtypes.
+2. Segregates training, validation, and testing at the **patient level** across 82 unique biopsy cases to eliminate cross-split data leakage.
+3. Learns multi-scale cellular morphology directly from raw pixels using a custom CNN without borrowing weights from ImageNet models.
+4. Generates **Grad-CAM visual saliency heatmaps** highlighting cellular regions that influence model decisions.
+5. Provides an enterprise **Light Mode / Dark Mode** web platform with real-time confidence scores and decision threshold calibration.
 
 ---
 
 ## ✨ Key Features
-- **Zero Pretrained Weights**: Model is trained end-to-end using `he_normal` initialization to study real microscopic pattern convergence.
-- **Strict Patient-Level Split**: Image slices belonging to the same patient/biopsy ID are isolated to avoid data leakage between training and testing.
-- **Oncology Error Analysis**: Explicit tracking of False Negatives (malignant cases missed as benign) alongside standard Accuracy, Recall, and Precision.
-- **Robust Image Preprocessing & Augmentation**: Random flips, rotations, zooms, and contrast jittering applied exclusively to training batches.
-- **Production-Ready Inference Module**: Comprehensive exception handling rejecting corrupted, empty, non-image, and sub-resolution files.
-- **Interactive Streamlit Web Dashboard**: Upload custom biopsy images, select benchmark test slides, adjust malignancy decision thresholds, and view live confidence meters.
+- **Zero Pretrained Weights**: Model is trained end-to-end using `he_normal` initialization to study real microscopic pattern convergence without natural image bias.
+- **Strict Patient-Level Split**: Multiple slide cuts from the same biopsy ID are isolated together, guaranteeing zero patient overlap between training and testing.
+- **Explainable AI (Grad-CAM)**: Real-time gradient-weighted class activation mapping superimposed over high-resolution tissue slides.
+- **Subtype Metadata Parsing**: Automatic extraction of histological subtypes (Adenosis, Fibroadenoma, Ductal Carcinoma, Lobular Carcinoma, etc.).
+- **Balanced Loss Weighting**: Class-weighted optimization counteracting clinical biopsy distribution skew.
+- **Independent BACH Evaluation**: Module evaluating cross-center generalization on the ICIAR 2018 benchmark.
+- **Enterprise Medical UI**: Streamlit research dashboard with persistent Light/Dark themes, interactive charts, and slide previews.
 
 ---
 
 ## 🗂️ Dataset (BreaKHis Benchmark)
-This project uses the official **BreaKHis (Breast Cancer Histopathological Database)** benchmark:
-- **Reference**: Spanhol et al., *"A Dataset for Breast Cancer Histopathological Image Classification"*, IEEE TBME, 2016.
+This project utilizes the official **BreaKHis (Breast Cancer Histopathological Database)** benchmark:
+- **Reference**: Spanhol, F. A., et al., *"A Dataset for Breast Cancer Histopathological Image Classification"*, IEEE TBME, 2016.
 - **Microscopic Magnification**: 100X optical magnification.
+- **Biopsy Types**: Core needle biopsies (CNB) and surgical open biopsies (SOB).
 - **Tissue Subtypes**:
-  - **Benign**: Adenosis (A), Fibroadenoma (F), Phyllodes Tumor (PT), Tubular Adenoma (TA).
-  - **Malignant**: Ductal Carcinoma (DC), Lobular Carcinoma (LC), Mucinous Carcinoma (MC), Papillary Carcinoma (PC).
+  - **Benign (234 slides)**: Adenosis (A), Fibroadenoma (F), Phyllodes Tumor (PT), Tubular Adenoma (TA).
+  - **Malignant (537 slides)**: Ductal Carcinoma (DC), Lobular Carcinoma (LC), Mucinous Carcinoma (MC), Papillary Carcinoma (PC).
 - **Class Labeling**:
-  - `0` → **Benign** (non-cancerous)
+  - `0` → **Benign** (non-cancerous tissue)
   - `1` → **Malignant** (carcinomatous tissue)
 
 ---
@@ -84,6 +91,23 @@ Input Layer (224 × 224 × 3)
               Dropout (0.40)
               Dense (1 unit, Sigmoid) → P(Malignant)
 ```
+- **Total Parameters**: 470,433 (~1.79 MB)
+- **Weight Initialization**: `he_normal`
+- **Loss Function**: Binary Cross-Entropy with balanced class weights
+- **Optimizer**: Adam (`lr=1e-4`, decay via `ReduceLROnPlateau`)
+
+---
+
+## 🔍 Explainable AI (Grad-CAM)
+Grad-CAM (Gradient-weighted Class Activation Mapping) computes the gradient of the predicted score with respect to the feature map activations of the final convolutional layer (`conv4_1`):
+
+$$\alpha_k = \frac{1}{Z} \sum_{i} \sum_{j} \frac{\partial y}{\partial A^k_{ij}}$$
+
+$$L_{\text{Grad-CAM}} = \text{ReLU}\left( \sum_{k} \alpha_k A^k \right)$$
+
+- **Warm Regions (Red / Yellow)**: Highlight cellular density anomalies, hyperchromatic nuclei, or disorganized architectural clusters.
+- **Cool Regions (Blue / Cyan)**: Represent stromal collagen or non-contributory background tissue.
+- **Scientific Labeling**: Labeled strictly as model attribution explanations, not proof of clinical biological causation.
 
 ---
 
@@ -92,39 +116,42 @@ Input Layer (224 × 224 × 3)
 cancer-diseses/
 │
 ├── dataset/                    # Real microscopic BreaKHis biopsy images
-│   ├── benign/                 # Benign tissue slides (e.g. SOB_B_A-14-*.png)
-│   └── malignant/              # Malignant tissue slides (e.g. SOB_M_DC-14-*.png)
+│   ├── benign/                 # 234 authentic Benign slides
+│   └── malignant/              # 537 authentic Malignant slides
 │
-├── notebooks/                  # Step-by-step Jupyter analysis notebooks
+├── models/                     # Trained weights, split manifests, and metrics
+│   ├── cancer_cnn.keras        # Best checkpoint from training
+│   ├── train_split.csv         # 515 patient-isolated training records
+│   ├── val_split.csv           # 113 validation records
+│   ├── test_split.csv          # 143 untouched test records
+│   ├── evaluation_metrics.json # Test metrics summary
+│   ├── confusion_matrix.png    # Test set confusion matrix
+│   ├── roc_curve.png           # Receiver Operating Characteristic curve
+│   ├── pr_curve.png            # Precision-Recall curve
+│   └── training_curves.png     # Loss and accuracy vs. epochs
+│
+├── notebooks/                  # Reproducible Jupyter analysis notebooks
 │   ├── 01_data_exploration.ipynb
 │   ├── 02_preprocessing.ipynb
 │   ├── 03_model_training.ipynb
 │   └── 04_model_evaluation.ipynb
 │
-├── models/                     # Saved checkpoints, metrics, and figures
-│   ├── cancer_cnn.keras        # Best checkpoint from training
-│   ├── train_split.csv         # Patient-isolated training metadata
-│   ├── val_split.csv           # Validation metadata
-│   ├── test_split.csv          # Untouched test set metadata
-│   ├── evaluation_metrics.json # Test metrics summary
-│   ├── confusion_matrix.png    # Heatmap of test set performance
-│   ├── training_curves.png     # Loss and accuracy vs. epochs
-│   └── training_history.json   # Epoch-by-epoch loss and metrics
-│
 ├── src/                        # Modular source code
 │   ├── __init__.py
-│   ├── download_dataset.py     # Automates BreaKHis benchmark download
-│   ├── preprocess.py           # Preprocessing, data cleaning & patient splitting
-│   ├── train.py                # Scratch CNN training and evaluation pipeline
-│   └── predict.py              # Robust single-image inference engine
+│   ├── preprocess.py           # Preprocessing, clinical metadata, SHA-256 hashes
+│   ├── train.py                # Scratch CNN training, architectures & curves
+│   ├── predict.py              # Inference engine with Grad-CAM integration
+│   ├── gradcam.py              # Explainable AI heatmap generator
+│   ├── download_dataset.py     # BreaKHis benchmark automated downloader
+│   └── bach_generalization.py  # Independent BACH ICIAR 2018 evaluation
 │
 ├── tests/                      # Automated unit and system test suite
-│   ├── test_system.py          # 8 validation checks (valid, corrupt, large, leakage, etc.)
-│   └── test_data/              # Artifacts for test suite
+│   └── test_system.py          # 10 clinical AI validation checks
 │
-├── app.py                      # Interactive Streamlit Web Application
+├── app.py                      # Enterprise Streamlit SaaS research dashboard
 ├── requirements.txt            # Python dependencies
-├── README.md                   # Complete documentation
+├── .env.example                # Environment configuration template
+├── README.md                   # Complete system documentation
 └── .gitignore                  # Git exclusions
 ```
 
@@ -156,82 +183,98 @@ pip install -r requirements.txt
 
 ---
 
-## 📥 Dataset Download & Preprocessing
-To download and extract the real BreaKHis microscopic slides directly into `dataset/benign/` and `dataset/malignant/`:
+## 📥 Dataset Preprocessing & Integrity
+To scan the dataset, detect duplicates via SHA-256, parse clinical subtypes, and verify image integrity:
 ```bash
-python src/download_dataset.py
+python -c "from src.preprocess import scan_and_validate_dataset; df, stats = scan_and_validate_dataset('dataset'); print(stats)"
 ```
-This script validates each image byte payload, ensures integrity with PIL, and organizes 771 authentic biopsy slides with their original clinical nomenclature.
 
 ---
 
-## 🏋️ Model Training
-To train the CNN from scratch with random weight initialization:
+## 🏋️ Model Training & Experiments
+To train the CNN from scratch with balanced class weighting:
 ```bash
-python src/train.py --epochs 12 --batch_size 16 --lr 0.0001
+python src/train.py --epochs 12 --batch_size 16 --arch multistage --lr 0.0001
 ```
-During training:
-- `EarlyStopping` prevents overfitting when validation loss ceases to improve.
-- `ModelCheckpoint` automatically saves the best performing weights to `models/cancer_cnn.keras`.
-- `ReduceLROnPlateau` decays the learning rate when loss plateaus.
-- Plots `models/training_curves.png` upon completion.
+Supported architecture flags (`--arch`):
+- `multistage`: 4-stage ConvNet with Batch Normalization and Global Average Pooling (Primary).
+- `baseline`: 3-stage standard ConvNet.
+- `residual`: Scratch Residual ConvNet with skip connections (no pretrained weights).
 
 ---
 
-## 📊 Model Evaluation & Oncology Metrics
+## 📊 Independent Test Evaluation & Oncology Metrics
 The best model checkpoint is evaluated on the independent held-out test set (split by patient ID):
 - **Accuracy**: Overall fraction of correct classifications.
 - **Recall / Sensitivity**: $\frac{\text{TP}}{\text{TP} + \text{FN}}$ — Critical in cancer diagnosis to avoid missing malignant cases.
 - **Precision**: $\frac{\text{TP}}{\text{TP} + \text{FP}}$ — Reliability of a positive cancer prediction.
 - **Specificity**: $\frac{\text{TN}}{\text{TN} + \text{FP}}$ — True negative rate for benign tissue.
-- **F1-Score**: Harmonic mean of Precision and Recall.
-- **Confusion Matrix**: Visualized as a 2x2 heatmap showing True Positives, True Negatives, False Positives, and False Negatives.
+- **ROC-AUC**: Discriminative capability across varying classification thresholds.
 
-To run prediction on a single image via CLI:
+To run prediction on a single image via CLI with Grad-CAM:
 ```bash
-python src/predict.py --image dataset/benign/SOB_B_A-14-22549AB-100-002.png
+python src/predict.py --image dataset/benign/SOB_B_A-14-22549AB-100-002.png --gradcam
 ```
 
 ---
 
-## 💻 Interactive Streamlit Web Application
-Launch the web interface locally:
+## 💻 Interactive Streamlit Web Dashboard
+Launch the enterprise research platform locally:
 ```bash
 streamlit run app.py
 ```
-Key Features:
-1. **Interactive Diagnostic Predictor**: Drag-and-drop biopsy images or select sample slides.
-2. **Threshold Slider**: Fine-tune the decision boundary (e.g. lower threshold to increase sensitivity).
-3. **Probability Gauges**: Real-time meters for Malignancy vs. Benign probabilities.
-4. **Model Performance Tab**: Live view of test accuracy, confusion matrix heatmap, and oncology false negatives breakdown.
+Open your browser at `http://localhost:8501`.
+
+### Dedicated Research Modules:
+1. **🏠 Overview**: Executive KPI cards, dataset stats, and research highlights.
+2. **🔬 Image Analysis**: Drag-and-drop biopsy slide upload, benchmark slide selector, live CNN inference, and dual probability meters.
+3. **🧠 Explainable AI (Grad-CAM)**: Side-by-side original biopsy, activation heatmap, and blended tissue overlay with clinical interpretation disclaimers.
+4. **📊 Model Performance**: Confusion matrix, ROC curve, Precision-Recall curve, and oncology False-Negative analysis.
+5. **📈 Training Analytics**: Loss, accuracy, and learning rate curves across training epochs.
+6. **🗃️ Dataset Explorer**: Class distribution, patient statistics, magnification filters, and slide gallery.
+7. **🌐 BACH Generalization**: External ICIAR benchmark transferability report.
+8. **ℹ️ About & Clinical Ethics**: Scratch CNN architecture specifications and regulatory medical disclaimer.
 
 ---
 
 ## 🧪 Automated Testing Suite
-Run the test suite covering all 8 validation checkpoints:
+Run the 10 automated test cases verifying robustness, data leakage, and Grad-CAM:
 ```bash
 python -m unittest tests/test_system.py -v
 ```
-Checks:
-- Valid image prediction and confidence bounds
-- Rejection of unsupported file formats (`.txt`, `.exe`, etc.)
-- Graceful handling of corrupted/truncated images without crashing
-- Rejection of 0-byte empty files
-- Safe downsampling of ultra-large images
-- Informative error on missing model files
-- Deterministic reproducibility for identical inputs
-- Proof of zero patient leakage across train and test splits
+All 10 tests verify:
+- Valid image prediction and probability bounds
+- Non-image text file rejection
+- Corrupt image handling without crash
+- 0-byte file handling
+- Large image downsampling (1500x1500+)
+- Missing model file handling
+- Deterministic reproducibility
+- Zero patient leakage across splits
+- Grad-CAM heatmap generation and overlay dimension consistency
+- BreaKHis clinical metadata parsing
+
+---
+
+## 🎙️ Interview & Viva Defense Guide
+
+### Q1: Why train a CNN from scratch rather than using transfer learning (ResNet50 / VGG16)?
+> **Answer**: Pretrained models are trained on ImageNet, which contains everyday macro-objects (dogs, cars, objects). Histopathology features fundamentally different statistical distributions: cellular chromatin density, nuclear-to-cytoplasmic ratios, and gland architecture. Training from scratch with random `he_normal` initialization allows us to analyze how convolutional kernels discover microscopic cellular patterns from raw pixels without ImageNet bias.
+
+### Q2: How did you prevent data leakage during dataset splitting?
+> **Answer**: In histopathology, multiple microscopic slices are cut from the same biopsy tissue block. If random image-level splitting is used, slices from the same patient land in both training and test sets, causing the model to memorize patient-specific staining shades rather than true malignancy features. We parsed each biopsy's patient ID from the BreaKHis filename (e.g. `SOB_B_A-14-22549AB`) and performed a patient-level split across 82 unique patients. The intersection of patient IDs between training and testing is exactly zero.
+
+### Q3: Why are False Negatives far more critical than False Positives in oncology?
+> **Answer**: A False Negative means a patient with invasive carcinoma is told they are healthy, delaying chemotherapy or surgery with potentially fatal consequences. A False Positive simply results in a follow-up immunohistochemistry (IHC) stain or secondary pathologist review. Automated cancer systems prioritize high sensitivity and provide threshold adjustment to control this trade-off.
 
 ---
 
 ## ⚖️ Limitations & Clinical Considerations
-1. **Academic Scope**: This model is trained on a subset of BreaKHis biopsy slides. It has not undergone clinical trials or FDA approval.
-2. **Magnification Factor**: Designed and trained on 100X magnification; performance may vary on 40X or 400X slides.
-3. **Artifact Sensitivity**: Microscopic slides with staining artifacts, blur, or air bubbles may yield anomalous predictions.
-4. **False Negatives**: While minimized through class-weighted loss and threshold adjustment, automated systems must always be paired with expert pathologist review.
+1. **Academic Scope**: This system has not undergone clinical trials or FDA 510(k) / CE-IVD clearance.
+2. **Magnification Factor**: Designed and trained on 100X magnification; whole-slide imaging (WSI) systems operate across 40X-400X.
+3. **Staining Variations**: Biopsy slides from different pathology centers use different hematoxylin and eosin (H&E) staining protocols, which can introduce domain shift.
 
 ---
 
-## 📄 License
-This project is open-source under the MIT License. BreaKHis dataset usage is governed by the academic research terms set by the Vision, Robotics and Image Laboratory (VRI), Universidade Federal do Paraná (UFPR).
-
+## 📄 Citations & License
+This project is open-source under the MIT License. BreaKHis dataset usage is governed by the academic research terms of the Vision, Robotics and Image Laboratory (VRI), Universidade Federal do Paraná (UFPR).

@@ -1,0 +1,4 @@
+{
+  "optimal_threshold": 0.8,
+  "method": "Youdens_J_on_validation"
+}

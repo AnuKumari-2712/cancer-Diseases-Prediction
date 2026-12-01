@@ -1,0 +1,85 @@
+[
+  {
+    "experiment_id": "EXP-001",
+    "model_version": "v1.0-baseline",
+    "architecture": "MultiStage_Histopathology_CNN",
+    "pretrained_weights": false,
+    "parameters": 470433,
+    "hyperparameters": {
+      "input_size": "224x224",
+      "lr": 0.0001,
+      "batch_size": 16,
+      "loss": "binary_crossentropy"
+    },
+    "epochs": 12,
+    "training_time_min": 28,
+    "status": "completed",
+    "metrics": {
+      "accuracy": 0.5594,
+      "precision": 0.5594,
+      "recall": 1.0,
+      "specificity": 0.0,
+      "f1_score": 0.7175,
+      "roc_auc": 0.5238
+    }
+  },
+  {
+    "experiment_id": "EXP-002",
+    "model_version": "v2.0-production",
+    "architecture": "ImprovedHistoCNN_v2_Scratch",
+    "pretrained_weights": false,
+    "parameters": 162657,
+    "hyperparameters": {
+      "input_size": "160x160",
+      "lr": 0.001,
+      "batch_size": 32,
+      "loss": "binary_crossentropy + class_weights",
+      "threshold": 0.8
+    },
+    "epochs": 30,
+    "training_time_min": 42,
+    "status": "active",
+    "metrics": {
+      "accuracy": 0.7273,
+      "precision": 0.7356,
+      "recall": 0.8,
+      "specificity": 0.6349,
+      "f1_score": 0.7665,
+      "roc_auc": 0.7687
+    }
+  },
+  {
+    "experiment_id": "EXP-003",
+    "model_version": "arch-baseline-ref",
+    "architecture": "Baseline_ConvNet_Scratch",
+    "pretrained_weights": false,
+    "parameters": 3370177,
+    "hyperparameters": {
+      "input_size": "160x160",
+      "lr": 0.0001,
+      "batch_size": 32,
+      "loss": "binary_crossentropy"
+    },
+    "epochs": 0,
+    "training_time_min": null,
+    "status": "ready_to_train",
+    "metrics": null
+  },
+  {
+    "experiment_id": "EXP-004",
+    "model_version": "arch-residual-ref",
+    "architecture": "Residual_ConvNet_Scratch",
+    "pretrained_weights": false,
+    "parameters": 82049,
+    "hyperparameters": {
+      "input_size": "160x160",
+      "lr": 0.0001,
+      "batch_size": 32,
+      "loss": "binary_crossentropy"
+    },
+    "epochs": 0,
+    "training_time_min": null,
+    "status": "ready_to_train",
+    "metrics": null
+  }
+]

@@ -39,7 +39,7 @@ Streamlit App (app.py) ──► src/ (train.py, predict.py, gradcam.py, preproc
 ### Full-Stack MERN + FastAPI (`frontend/`, `backend/`, `ml_service/`)
 - **FastAPI ML Service**: `/health`, `/model-info`, `/analytics`, `/predict`, `/gradcam` with Swagger UI (`/docs`), file extension/size/corruption validation, and startup model caching.
 - **Node.js + Express + MongoDB**: JWT authentication (`POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/profile`), private disk storage for uploaded slides and Grad-CAM artifacts (never stored inside MongoDB or exposed publicly), owner-only prediction history (`/api/predictions`, `/api/predictions/history`, `/api/predictions/:id`, `DELETE /api/predictions/:id`), and dashboard stats (`/api/dashboard/stats`).
-- **React + Vite + Tailwind CSS**: Light & Dark mode, responsive sidebar, Recharts analytics, and all 11 pages (Landing, Login, Signup, Dashboard, Image Analysis, Prediction Results, Grad-CAM, Prediction History, Model Performance, User Profile, About & Ethics).
+- **React + Vite + Tailwind CSS**: Light & Dark mode, responsive sidebar, Recharts analytics, PDF report download (`jsPDF`), and pages for Landing, Login, Signup, Dashboard, Image Analysis (file upload + dataset samples), Prediction Results, Grad-CAM, Compare Slides, Prediction History, Model Performance, and User Profile.
 
 ---
 

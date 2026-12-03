@@ -288,6 +288,9 @@ def create_tf_dataset(
             x = augment(x, training=True)
             x = tf.image.random_brightness(x, max_delta=0.12)
             x = tf.image.random_contrast(x, lower=0.85, upper=1.15)
+            # Color / stain jitter for H&E variation robustness
+            x = tf.image.random_hue(x, max_delta=0.04)
+            x = tf.image.random_saturation(x, lower=0.85, upper=1.15)
             x = tf.clip_by_value(x, 0.0, 1.0)
             return x, y
         ds = ds.map(_augment, num_parallel_calls=tf.data.AUTOTUNE)
@@ -657,6 +660,120 @@ def plot_and_save_training_curves(history: Dict[str, list], save_path: Path):
     logger.info("Training curves saved to %s", save_path)
 
 
+def build_efficientnet_b0(input_shape: Tuple[int, int, int] = (224, 224, 3), learning_rate: float = 1e-3) -> Tuple[tf.keras.Model, tf.keras.Model]:
+    """Transfer learning baseline using ImageNet EfficientNetB0 (frozen base + fine-tune head)."""
+    inputs = layers.Input(shape=input_shape)
+    x = layers.Rescaling(255.0)(inputs)
+    base = tf.keras.applications.EfficientNetB0(include_top=False, weights="imagenet", input_tensor=x)
+    base.trainable = False
+    out = layers.GlobalAveragePooling2D()(base.output)
+    out = layers.Dropout(0.35)(out)
+    out = layers.Dense(128, activation="relu")(out)
+    out = layers.Dropout(0.30)(out)
+    preds = layers.Dense(1, activation="sigmoid")(out)
+    model = models.Model(inputs=inputs, outputs=preds, name="EfficientNetB0_Transfer")
+    model.compile(
+        optimizer=optimizers.Adam(learning_rate=learning_rate),
+        loss="binary_crossentropy",
+        metrics=["accuracy", tf.keras.metrics.AUC(name="auc")],
+    )
+    return model, base
+
+
+def build_resnet50(input_shape: Tuple[int, int, int] = (224, 224, 3), learning_rate: float = 1e-3) -> Tuple[tf.keras.Model, tf.keras.Model]:
+    """Transfer learning baseline using ImageNet ResNet50 (frozen base + fine-tune head)."""
+    inputs = layers.Input(shape=input_shape)
+    x = layers.Rescaling(255.0)(inputs)
+    x = tf.keras.applications.resnet50.preprocess_input(x)
+    base = tf.keras.applications.ResNet50(include_top=False, weights="imagenet", input_tensor=x)
+    base.trainable = False
+    out = layers.GlobalAveragePooling2D()(base.output)
+    out = layers.Dropout(0.35)(out)
+    out = layers.Dense(128, activation="relu")(out)
+    out = layers.Dropout(0.30)(out)
+    preds = layers.Dense(1, activation="sigmoid")(out)
+    model = models.Model(inputs=inputs, outputs=preds, name="ResNet50_Transfer")
+    model.compile(
+        optimizer=optimizers.Adam(learning_rate=learning_rate),
+        loss="binary_crossentropy",
+        metrics=["accuracy", tf.keras.metrics.AUC(name="auc")],
+    )
+    return model, base
+
+
+def train_transfer_model(
+    arch: str = "efficientnetb0",
+    dataset_dir: str = "dataset",
+    models_dir: str = "models",
+    frozen_epochs: int = 5,
+    finetune_epochs: int = 5,
+    batch_size: int = 16,
+    img_size: Tuple[int, int] = (224, 224),
+) -> Dict[str, Any]:
+    """Frozen-then-fine-tune transfer learning workflow using existing patient-level splits."""
+    import time
+    from src.evaluate import select_threshold_sensitivity_target, compute_metrics_at_threshold
+
+    t0 = time.time()
+    models_path = Path(models_dir)
+    train_df = pd.read_csv(models_path / "train_split.csv")
+    val_df = pd.read_csv(models_path / "val_split.csv")
+    test_df = pd.read_csv(models_path / "test_split.csv")
+
+    nb = (train_df["label"] == 0).sum()
+    nm = (train_df["label"] == 1).sum()
+    cw = {0: float(len(train_df) / (2.0 * nb)), 1: float(len(train_df) / (2.0 * nm))}
+
+    train_ds = create_tf_dataset(train_df, batch_size=batch_size, img_size=img_size, is_training=True)
+    val_ds = create_tf_dataset(val_df, batch_size=batch_size, img_size=img_size, is_training=False)
+
+    if arch == "resnet50":
+        model, base = build_resnet50(input_shape=(img_size[0], img_size[1], 3))
+    else:
+        model, base = build_efficientnet_b0(input_shape=(img_size[0], img_size[1], 3))
+
+    # Stage 1: Frozen feature extraction
+    model.fit(train_ds, validation_data=val_ds, epochs=frozen_epochs, class_weight=cw, verbose=1)
+
+    # Stage 2: Unfreeze top 20 layers for fine-tuning
+    base.trainable = True
+    for layer in base.layers[:-20]:
+        layer.trainable = False
+    model.compile(
+        optimizer=optimizers.Adam(learning_rate=1e-5),
+        loss="binary_crossentropy",
+        metrics=["accuracy", tf.keras.metrics.AUC(name="auc")],
+    )
+    save_path = models_path / f"{arch}_best.keras"
+    ckpt = callbacks.ModelCheckpoint(str(save_path), monitor="val_auc", mode="max", save_best_only=True)
+    model.fit(train_ds, validation_data=val_ds, epochs=finetune_epochs, class_weight=cw, callbacks=[ckpt], verbose=1)
+
+    if save_path.exists():
+        model = tf.keras.models.load_model(str(save_path), compile=False)
+
+    # Validation-only threshold selection (sensitivity >= 0.90)
+    val_probs = model.predict(val_ds.map(lambda x, y: x), verbose=0).flatten()
+    val_true = val_df["label"].values.astype(int)
+    sel = select_threshold_sensitivity_target(val_true, val_probs, target_sensitivity=0.90)
+
+    test_ds = create_tf_dataset(test_df, batch_size=batch_size, img_size=img_size, is_training=False)
+    test_probs = model.predict(test_ds.map(lambda x, y: x), verbose=0).flatten()
+    test_true = test_df["label"].values.astype(int)
+    metrics = compute_metrics_at_threshold(test_true, test_probs, threshold=sel["threshold"])
+
+    elapsed_min = round((time.time() - t0) / 60.0, 2)
+    return {
+        "architecture": model.name,
+        "model_file": str(save_path.name),
+        "input_size": list(img_size),
+        "parameters": int(model.count_params()),
+        "epochs": frozen_epochs + finetune_epochs,
+        "training_time_min": elapsed_min,
+        "val_threshold_sel": sel,
+        "test_metrics": {k: round(v, 4) if isinstance(v, float) else v for k, v in metrics.items()},
+    }
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Train Breast Cancer CNN from Scratch v2")
     parser.add_argument("--dataset_dir", type=str, default="dataset", help="Path to dataset directory")
@@ -665,15 +782,18 @@ if __name__ == "__main__":
     parser.add_argument("--batch_size", type=int, default=16, help="Batch size")
     parser.add_argument("--lr", type=float, default=5e-4, help="Initial Adam learning rate")
     parser.add_argument("--arch", type=str, default="improved",
-                        choices=["improved", "multistage", "baseline", "residual"],
+                        choices=["improved", "multistage", "baseline", "residual", "efficientnetb0", "resnet50"],
                         help="CNN architecture to train")
     args = parser.parse_args()
 
-    train_model(
-        dataset_dir=args.dataset_dir,
-        models_dir=args.models_dir,
-        epochs=args.epochs,
-        batch_size=args.batch_size,
-        learning_rate=args.lr,
-        architecture=args.arch
-    )
+    if args.arch in ("efficientnetb0", "resnet50"):
+        train_transfer_model(arch=args.arch, dataset_dir=args.dataset_dir, models_dir=args.models_dir)
+    else:
+        train_model(
+            dataset_dir=args.dataset_dir,
+            models_dir=args.models_dir,
+            epochs=args.epochs,
+            batch_size=args.batch_size,
+            learning_rate=args.lr,
+            architecture=args.arch
+        )

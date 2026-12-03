@@ -1,0 +1,125 @@
+{
+  "model_path": "models/cancer_cnn.keras",
+  "input_size": [
+    160,
+    160
+  ],
+  "test_samples": 143,
+  "test_patients": 13,
+  "threshold_selection_on_val": {
+    "youdens_j_threshold": 0.858,
+    "sensitivity_target_090": {
+      "threshold": 0.7065,
+      "val_sensitivity": 0.9011,
+      "val_specificity": 0.4545
+    }
+  },
+  "test_metrics_youden_ci95": {
+    "accuracy": {
+      "value": 0.7203,
+      "ci_low": 0.5236,
+      "ci_high": 0.8782
+    },
+    "sensitivity": {
+      "value": 0.75,
+      "ci_low": 0.4677,
+      "ci_high": 0.9243
+    },
+    "specificity": {
+      "value": 0.6825,
+      "ci_low": 0.3461,
+      "ci_high": 1.0
+    },
+    "precision": {
+      "value": 0.75,
+      "ci_low": 0.4189,
+      "ci_high": 1.0
+    },
+    "f1": {
+      "value": 0.75,
+      "ci_low": 0.4831,
+      "ci_high": 0.9066
+    },
+    "roc_auc": {
+      "value": 0.77,
+      "ci_low": 0.5624,
+      "ci_high": 1.0
+    },
+    "pr_auc": {
+      "value": 0.7315,
+      "ci_low": 0.4161,
+      "ci_high": 1.0
+    }
+  },
+  "test_metrics_sensitivity90_ci95": {
+    "accuracy": {
+      "value": 0.7762,
+      "ci_low": 0.5734,
+      "ci_high": 0.9504
+    },
+    "sensitivity": {
+      "value": 0.8875,
+      "ci_low": 0.6812,
+      "ci_high": 1.0
+    },
+    "specificity": {
+      "value": 0.6349,
+      "ci_low": 0.183,
+      "ci_high": 1.0
+    },
+    "precision": {
+      "value": 0.7553,
+      "ci_low": 0.4389,
+      "ci_high": 1.0
+    },
+    "f1": {
+      "value": 0.8161,
+      "ci_low": 0.5612,
+      "ci_high": 0.9612
+    },
+    "roc_auc": {
+      "value": 0.77,
+      "ci_low": 0.5624,
+      "ci_high": 1.0
+    },
+    "pr_auc": {
+      "value": 0.7315,
+      "ci_low": 0.4161,
+      "ci_high": 1.0
+    }
+  },
+  "per_magnification": {
+    "40X": {
+      "samples": 0,
+      "available": false
+    },
+    "100X": {
+      "samples": 143,
+      "patients": 13,
+      "available": true,
+      "accuracy": 0.7203,
+      "sensitivity": 0.75,
+      "specificity": 0.6825,
+      "precision": 0.75,
+      "f1": 0.75,
+      "roc_auc": 0.77,
+      "pr_auc": 0.7315,
+      "tp": 60,
+      "tn": 43,
+      "fp": 20,
+      "fn": 20
+    },
+    "200X": {
+      "samples": 0,
+      "available": false
+    },
+    "400X": {
+      "samples": 0,
+      "available": false
+    }
+  },
+  "cross_validation": {
+    "available": false,
+    "note": "Run with --cv to execute 5-fold patient CV."
+  }
+}

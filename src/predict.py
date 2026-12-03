@@ -57,9 +57,41 @@ def load_optimal_threshold(models_dir: str = "models") -> float:
     return 0.5
 
 
-def load_classification_model(model_path: str = "models/cancer_cnn.keras"):
+def select_best_model_path(models_dir: str = "models") -> str:
+    """
+    Selects the best trained model artifact based on validation metrics recorded
+    in models/experiments.json, falling back to models/cancer_cnn.keras.
+    """
+    base = Path(models_dir)
+    exp_file = base / "experiments.json"
+    default_model = base / "cancer_cnn.keras"
+    if exp_file.exists():
+        try:
+            with open(exp_file, "r", encoding="utf-8") as f:
+                exps = json.load(f)
+            best_exp = None
+            best_auc = -1.0
+            for exp in exps:
+                if exp.get("status") not in ("active", "completed"):
+                    continue
+                val_auc = (exp.get("metrics") or {}).get("val_roc_auc", (exp.get("metrics") or {}).get("roc_auc", 0.0))
+                model_file = exp.get("model_file")
+                if model_file and (base / model_file).exists() and val_auc > best_auc:
+                    best_auc = val_auc
+                    best_exp = base / model_file
+            if best_exp is not None:
+                return str(best_exp)
+        except Exception as exc:
+            logger.warning("Failed to select best model from experiments.json: %s", exc)
+    return str(default_model)
+
+
+def load_classification_model(model_path: Optional[str] = None):
     """Loads and caches the trained model. Raises ModelNotFoundError if missing."""
     global _CACHED_MODEL, _CACHED_MODEL_PATH
+
+    if model_path is None:
+        model_path = select_best_model_path("models")
 
     p = Path(model_path)
     if not p.exists():

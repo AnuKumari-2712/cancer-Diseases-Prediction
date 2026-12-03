@@ -1,0 +1,56 @@
+version: "3.9"
+
+services:
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  ml_service:
+    build:
+      context: .
+      dockerfile: ml_service/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - MODEL_PATH=/app/models/cancer_cnn.keras
+      - MODELS_DIR=/app/models
+      - LAZY_MODEL_LOAD=false
+      - ALLOWED_ORIGINS=http://localhost:5000,http://localhost:5173
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    depends_on:
+      - mongo
+      - ml_service
+    environment:
+      - PORT=5000
+      - MONGO_URI=mongodb://mongo:27017/histopathai
+      - JWT_SECRET=change_me_in_production
+      - ML_SERVICE_URL=http://ml_service:8000
+      - CLIENT_URL=http://localhost:5173
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:5000/api
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  mongo_data:

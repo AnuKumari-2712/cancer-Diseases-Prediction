@@ -24,6 +24,7 @@ from src.predict import (
     predict_cancer,
     load_classification_model,
     load_optimal_threshold,
+    select_best_model_path,
     ImageValidationError,
     ModelNotFoundError,
 )
@@ -33,9 +34,10 @@ from src.analytics import get_full_analytics
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL_PATH = Path(os.getenv("MODEL_PATH", str(PROJECT_ROOT / "models" / "cancer_cnn.keras")))
 MODELS_DIR = Path(os.getenv("MODELS_DIR", str(PROJECT_ROOT / "models")))
+DEFAULT_MODEL_PATH = Path(os.getenv("MODEL_PATH", select_best_model_path(str(MODELS_DIR))))
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_MB", "10")) * 1024 * 1024
+LAZY_MODEL_LOAD = os.getenv("LAZY_MODEL_LOAD", "false").lower() == "true"
 MODEL_VERSION = "ImprovedHistoCNN_v2_Scratch"
 
 _service_state = {
@@ -72,13 +74,14 @@ def init_ml_service():
         logger.error("Model failed to load at startup: %s", exc)
 
 
-# Load model in main thread at startup so TestClient/uvicorn never hits a thread import lock
-init_ml_service()
+# Load model at startup unless LAZY_MODEL_LOAD=true is set for low-memory environments
+if not LAZY_MODEL_LOAD:
+    init_ml_service()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    if not _service_state["model_loaded"]:
+    if not LAZY_MODEL_LOAD and not _service_state["model_loaded"]:
         init_ml_service()
     yield
 

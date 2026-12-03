@@ -16,10 +16,14 @@ ENV/
 # models/*.h5
 # models/*.keras
 
-# Dataset raw downloads (if zipped)
+# Dataset raw downloads and images (keep repo lightweight; use src/download_dataset.py)
 dataset/*.zip
 dataset/*.tar.gz
 dataset/*.rar
+dataset/benign/
+dataset/malignant/
+dataset/bach/
+models/*.tflite
 
 # Operating System files
 .DS_Store

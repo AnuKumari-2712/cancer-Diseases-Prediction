@@ -30,7 +30,7 @@ from src.gradcam import compute_gradcam_heatmap, generate_gradcam_overlay
 from src.bach_generalization import check_bach_availability, evaluate_bach_generalization
 
 st.set_page_config(
-    page_title="OncoVision AI | Breast Histopathology",
+    page_title="HistopathAI | Breast Histopathology",
     page_icon="🔬",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -116,7 +116,7 @@ st.markdown(get_css(st.session_state["theme"]), unsafe_allow_html=True)
 # top bar
 c1, c2, c3 = st.columns([4, 4, 2])
 with c1:
-    st.markdown('<div class="brand">🔬 OncoVision AI <span class="brand-pill">Research</span></div>',
+    st.markdown('<div class="brand">🔬 HistopathAI <span class="brand-pill">Research</span></div>',
                 unsafe_allow_html=True)
 with c2:
     model_ok = Path("models/cancer_cnn.keras").exists()
@@ -131,7 +131,7 @@ with c3:
 
 # sidebar
 with st.sidebar:
-    st.markdown("### 🔬 OncoVision")
+    st.markdown("### 🔬 HistopathAI")
     st.caption("Histopathology Research Platform")
     st.markdown("---")
 
@@ -443,19 +443,49 @@ elif page == "Model Performance":
             st.markdown('</div>', unsafe_allow_html=True)
 
         st.markdown('<div class="ov-card">', unsafe_allow_html=True)
-        st.subheader("ROC & PR Curves")
+        st.subheader("ROC, PR & Calibration Curves")
         roc_img = Path("models/roc_curve.png")
         pr_img  = Path("models/pr_curve.png")
-        r1, r2  = st.columns(2)
+        cal_img = Path("models/calibration_curve.png")
+        r1, r2, r3 = st.columns(3)
         with r1:
             if roc_img.exists():
                 st.image(str(roc_img), use_container_width=True)
         with r2:
             if pr_img.exists():
                 st.image(str(pr_img), use_container_width=True)
+        with r3:
+            if cal_img.exists():
+                st.image(str(cal_img), use_container_width=True)
         if not roc_img.exists() and not pr_img.exists():
-            st.info("Run training to generate ROC and PR curves.")
+            st.info("Run training to generate evaluation curves.")
         st.markdown('</div>', unsafe_allow_html=True)
+
+        res_file = Path("models/results.json")
+        if res_file.exists():
+            with open(res_file, "r", encoding="utf-8") as rf:
+                res_data = json.load(rf)
+            st.markdown('<div class="ov-card">', unsafe_allow_html=True)
+            st.subheader("95% Bootstrap Confidence Intervals & 5-Fold Patient CV")
+            ci_y = res_data.get("test_metrics_youden_ci95", {})
+            if ci_y:
+                ci_rows = [
+                    {
+                        "Metric": k.upper(),
+                        "Test Value": f"{v['value']:.4f}",
+                        "95% CI (Patient Bootstrap)": f"[{v['ci_low']:.4f}, {v['ci_high']:.4f}]",
+                    }
+                    for k, v in ci_y.items()
+                ]
+                st.dataframe(pd.DataFrame(ci_rows), use_container_width=True)
+            cv_info = res_data.get("cross_validation", {})
+            if cv_info.get("available"):
+                st.info(
+                    f"**5-Fold Patient CV (StratifiedGroupKFold):** "
+                    f"Mean ROC-AUC = `{cv_info['mean_roc_auc']:.4f} ± {cv_info['std_roc_auc']:.4f}` · "
+                    f"Mean Accuracy = `{cv_info['mean_accuracy']*100:.2f}% ± {cv_info['std_accuracy']*100:.2f}%`"
+                )
+            st.markdown('</div>', unsafe_allow_html=True)
     else:
         st.warning("⚠️ No evaluation metrics found. Run `python src/train.py` first.")
 
@@ -612,5 +642,5 @@ This tool demonstrates deep learning concepts on a public benchmark dataset only
 
 # footer
 st.markdown("""<div class="foot">
-<b>OncoVision AI</b> · Breast Histopathology Research · BreaKHis 100X · Academic Use Only
+<b>HistopathAI</b> · Breast Histopathology Research · BreaKHis 100X · Academic Use Only
 </div>""", unsafe_allow_html=True)

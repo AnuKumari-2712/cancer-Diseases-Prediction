@@ -1,116 +1,146 @@
-# HistopathAI — Breast Histopathology Image Classification & Full-Stack Research Platform
+# HistopathAI — Breast Histopathology Image Classification
 
-A production-style **AI/ML + Full-Stack (MERN + FastAPI)** research application for binary classification (`Benign` vs `Malignant`) of breast cancer histopathology slides from the **BreaKHis** benchmark dataset, featuring a **scratch-trained Convolutional Neural Network**, **Grad-CAM explainability**, **patient-isolated validation**, and a **React + Node.js + MongoDB** web platform alongside the original **Streamlit** research dashboard.
+HistopathAI is a full-stack deep learning research application for binary classification (`Benign` vs `Malignant`) of breast cancer histopathology slides from the **BreaKHis** benchmark dataset. It combines a scratch-trained Keras CNN (`ImprovedHistoCNN_v2_Scratch`), Grad-CAM explainability, patient-isolated evaluation, a FastAPI ML microservice, a Node.js/Express/MongoDB backend, a React/Vite/Tailwind web UI, and a Streamlit research dashboard.
 
-> **Disclaimer:** HistopathAI is an academic deep learning research demonstration system. It is **not** an FDA-cleared or CE-marked medical device and must never be used for primary clinical diagnosis, screening, or treatment decisions.
+> **Live Demo:** `<ADD_VERCEL_LIVE_URL_HERE>`
+> **Disclaimer:** HistopathAI is an academic research demonstration system. It is not an FDA-cleared or CE-marked medical device and must never be used for primary clinical diagnosis, screening, or treatment decisions.
 
 ---
 
-## System Architecture
+## Architecture Overview
+
+See [docs/architecture.md](docs/architecture.md) for service-by-service design rationale.
 
 ```text
 React + Vite + Tailwind Frontend (frontend/)
-        │
-        ▼ (REST + JWT Auth)
+        │  REST + JWT Auth
+        ▼
 Node.js + Express Backend (backend/) ──── MongoDB (Users & Prediction Metadata)
-        │
-        ▼ (HTTP Multipart Inference)
+        │  HTTP Multipart Inference
+        ▼
 Python FastAPI ML Service (ml_service/)
         │
         ▼
-ImprovedHistoCNN_v2_Scratch (160×160 RGB, Grad-CAM, Youden's J Threshold)
+ImprovedHistoCNN_v2_Scratch (models/cancer_cnn.keras, Grad-CAM, Validation Threshold)
 
-Existing Research Dashboard (preserved):
-Streamlit App (app.py) ──► src/ (train.py, predict.py, gradcam.py, preprocess.py, analytics.py)
+Standalone Research Dashboard:
+Streamlit App (app.py) ──► src/ (preprocess.py, train.py, predict.py, gradcam.py, evaluate.py, analytics.py)
 ```
 
 ---
 
-## Key Features
+## Real Evaluation Results (`models/results.json`)
 
-### Deep Learning & ML (`src/`, `ml_service/`)
-- **From-Scratch CNN (`ImprovedHistoCNN_v2_Scratch`)**: Randomly initialized (`he_normal`), zero pretrained weights, `Conv2D` + `SeparableConv2D` + `BatchNormalization` + `GlobalAveragePooling2D` + `Dense`.
-- **Zero Patient-Level Data Leakage**: `src/preprocess.py` parses BreaKHis patient IDs (`771` slides across `82` patients) and splits strictly at patient level (`Train=515`, `Val=113`, `Test=143`), plus SHA-256 duplicate detection and image integrity checks.
-- **Class Imbalance Mitigation**: Balanced class weights (`Benign=1.728`, `Malignant=0.704`) + Youden's J optimal threshold (`0.800` on validation set) improving held-out test specificity from `0.00%` to `63.49%` (`Accuracy: 72.73%`, `Sensitivity: 80.00%`, `ROC-AUC: 0.7687`).
-- **Threshold & Confidence Analysis**: Precision, Recall, Specificity, and F1 sweep across thresholds `[0.10–0.90]` with explicit uncalibrated sigmoid score notes.
-- **Grad-CAM Explainability**: Spatial gradient attribution (`src/gradcam.py`) returning original slide, heatmap, and blended overlay.
-- **Experiment Tracking & External Generalization**: Tracks scratch architectures (`Baseline_ConvNet_Scratch`, `MultiStage_Histopathology_CNN`, `Residual_ConvNet_Scratch`, `ImprovedHistoCNN_v2_Scratch`) in `models/experiments.json` and preserves separated BACH evaluation (`src/bach_generalization.py`).
+All metrics below are computed on `143` held-out test slides across `13` independent patients (`models/test_split.csv`). Decision thresholds were selected **strictly on the validation split** (`113` slides, `12` patients). Confidence intervals are `95%` patient-level bootstrap CIs (`1000` resamples).
 
-### Full-Stack MERN + FastAPI (`frontend/`, `backend/`, `ml_service/`)
-- **FastAPI ML Service**: `/health`, `/model-info`, `/analytics`, `/predict`, `/gradcam` with Swagger UI (`/docs`), file extension/size/corruption validation, and startup model caching.
-- **Node.js + Express + MongoDB**: JWT authentication (`POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/profile`), private disk storage for uploaded slides and Grad-CAM artifacts (never stored inside MongoDB or exposed publicly), owner-only prediction history (`/api/predictions`, `/api/predictions/history`, `/api/predictions/:id`, `DELETE /api/predictions/:id`), and dashboard stats (`/api/dashboard/stats`).
-- **React + Vite + Tailwind CSS**: Light & Dark mode, responsive sidebar, Recharts analytics, PDF report download (`jsPDF`), and pages for Landing, Login, Signup, Dashboard, Image Analysis (file upload + dataset samples), Prediction Results, Grad-CAM, Compare Slides, Prediction History, Model Performance, and User Profile.
+### Held-Out Test Set Metrics (100X Magnification)
+
+| Metric | Validation-Selected Sensitivity >= 0.90 (`threshold = 0.7065`) | Validation Youden's J (`threshold = 0.8580`) |
+|---|---|---|
+| **Accuracy** | `0.7762` (`[0.5734, 0.9504]`) | `0.7203` (`[0.5236, 0.8782]`) |
+| **Sensitivity (Recall)** | `0.8875` (`[0.6812, 1.0000]`) | `0.7500` (`[0.4677, 0.9243]`) |
+| **Specificity** | `0.6349` (`[0.1830, 1.0000]`) | `0.6825` (`[0.3461, 1.0000]`) |
+| **Precision** | `0.7553` (`[0.4389, 1.0000]`) | `0.7500` (`[0.4189, 1.0000]`) |
+| **F1-Score** | `0.8161` (`[0.5612, 0.9612]`) | `0.7500` (`[0.4831, 0.9066]`) |
+| **ROC-AUC** | `0.7700` (`[0.5624, 1.0000]`) | `0.7700` (`[0.5624, 1.0000]`) |
+| **PR-AUC** | `0.7315` (`[0.4161, 1.0000]`) | `0.7315` (`[0.4161, 1.0000]`) |
+
+- **Per-Magnification Breakdown**: The local dataset contains `100X` slides only (`143` test samples); `40X`, `200X`, and `400X` are reported as `0` samples in `models/results.json`.
+- **Diagnostic Curves**: Saved in `models/confusion_matrix.png`, `models/roc_curve.png`, `models/pr_curve.png`, and `models/calibration_curve.png`.
+- **Patient-Level Split Verification**: Enforced via `assert len(overlap) == 0` in `src/preprocess.py` (`split_dataset`) and `src/evaluate.py` (`build_patient_cv_folds`), and verified by `tests/test_system.py::test_08_dataset_split_no_leakage` and `tests/test_evaluation.py::test_five_fold_patient_cv_zero_overlap`.
+
+---
+
+## Model Card
+
+- **Intended Use**: Academic ML/DL and full-stack engineering demonstration for breast histopathology classification and Grad-CAM visualization. Not for clinical use.
+- **Data**: BreaKHis `100X` H&E-stained slides (`771` valid images across `82` patients; `234` benign, `537` malignant; `0` SHA-256 duplicates).
+- **Architecture**: `ImprovedHistoCNN_v2_Scratch` (`160x160` RGB, `Conv2D` + `SeparableConv2D` + `BatchNormalization` + `GlobalAveragePooling2D`, trained from `he_normal` initialization). Transfer-learning builders (`EfficientNetB0`, `ResNet50`) are implemented in `src/train.py`.
+- **Metrics & Calibration**: Raw sigmoid outputs are uncalibrated confidence scores (see `models/calibration_curve.png`), not calibrated clinical probabilities.
+- **Failure Modes**: Wide patient-level confidence intervals due to `13` test patients; performance may degrade under different hospital staining protocols (domain shift) or magnifications other than `100X`.
+- **Ethics**: Must only be used as an educational/research tool alongside board-certified pathology review.
+
+## Limitations
+
+1. **Dataset Size & Magnification**: Only `100X` slides (`771` total, `13` test patients) are present locally, leading to wide `95%` bootstrap confidence intervals.
+2. **CPU Training Constraints**: Full 5-fold CV (`python -m src.evaluate --cv`) and ImageNet transfer learning (`python src/train.py --arch efficientnetb0`) are implemented in code but were not run to completion on CPU due to runtime constraints (`models/results.json` records `cross_validation.available: false`).
+
+---
+
+## Screenshots
+
+- `<Add Image Analysis & Grad-CAM Screenshot>`
+- `<Add Model Performance & Threshold Sweep Screenshot>`
+- `<Add Slide Comparison & PDF Report Screenshot>`
 
 ---
 
 ## Local Setup & Running
 
-### 1. Python Environment (ML Core, FastAPI & Streamlit)
+### 1. Python ML Service & Streamlit
 ```bash
 pip install -r requirements.txt
-```
+# Or lightweight CPU-only inference dependencies:
+pip install -r requirements-ml.txt
 
-Run the **FastAPI ML Service** (port `8000`, Swagger UI at `http://localhost:8000/docs`):
-```bash
+# Start FastAPI ML Service (http://localhost:8000/docs)
 uvicorn ml_service.main:app --host 0.0.0.0 --port 8000
-```
 
-Run the **Streamlit Research Dashboard** (port `8501`):
-```bash
+# Optional: Start Streamlit Dashboard (http://localhost:8501)
 python -m streamlit run app.py
 ```
 
-### 2. Node.js + Express Backend (port `5000`)
+### 2. Node.js Backend (`http://localhost:5000`)
 ```bash
 cd backend
-cp .env.example .env   # Configure MONGO_URI, JWT_SECRET, ML_SERVICE_URL, CLIENT_URL
+cp .env.example .env
 npm install
 npm start
 ```
 
-### 3. React + Vite Frontend (port `5173`)
+### 3. React Frontend (`http://localhost:5173`)
 ```bash
 cd frontend
-cp .env.example .env   # Configure VITE_API_URL=http://localhost:5000/api
+cp .env.example .env
 npm install
 npm run dev
 ```
 
----
-
-## Automated Testing
-
-1. **Existing ML/DL Unit Tests (10 tests — validation, missing model, determinism, patient-level leakage, Grad-CAM)**:
-   ```bash
-   python -m unittest tests/test_system.py -v
-   ```
-2. **FastAPI ML Service Tests (9 tests — `/health`, `/model-info`, `/analytics`, `/predict`, `/gradcam`, validation & 503)**:
-   ```bash
-   python -m pytest tests/test_fastapi.py -v
-   ```
-3. **Node.js + MongoDB + Auth + Ownership Tests (4 tests)**:
-   ```bash
-   cd backend
-   npm test
-   ```
-4. **React Production Build Check**:
-   ```bash
-   cd frontend
-   npm run build
-   ```
+### 4. Docker Compose (Full Stack)
+```bash
+docker compose up --build
+```
 
 ---
 
-## Deployment Guide
+## Model & Dataset Storage
 
-| Service | Platform | Root Directory | Key Environment Variables |
-|---|---|---|---|
-| **Frontend** | Vercel | `frontend` | `VITE_API_URL=https://<node-backend>.onrender.com/api` |
-| **Node.js API** | Render | `backend` | `PORT`, `MONGO_URI`, `JWT_SECRET`, `ML_SERVICE_URL`, `CLIENT_URL` |
-| **FastAPI ML** | Render (Python) | `.` (repo root) | `MODEL_PATH=models/cancer_cnn.keras`, `ALLOWED_ORIGINS` |
-| **Database** | MongoDB Atlas | — | Connection string in `MONGO_URI` |
+- **Trained Model (`models/cancer_cnn.keras`)**: Committed directly (~2.4 MB) so the FastAPI service and tests work immediately after cloning. Optional TFLite export is available via `python -m src.export_tflite`.
+- **Dataset (`dataset/`)**: New dataset directories are ignored in `.gitignore`; use `python src/download_dataset.py` to fetch BreaKHis `100X` if not present locally.
 
 ---
+
+## Automated Testing & CI
+
+GitHub Actions CI (`.github/workflows/ci.yml`) runs on every push/PR:
+```bash
+python -m unittest tests/test_system.py tests/test_evaluation.py -v
+python -m pytest tests/test_fastapi.py -v
+cd backend && npm test
+cd frontend && npm run build
+```
+
+---
+
+## Environment Variables
+
+- `ml_service/.env.example`: `MODEL_PATH`, `MODELS_DIR`, `LAZY_MODEL_LOAD`, `MAX_UPLOAD_MB`, `ALLOWED_ORIGINS`, `PORT`
+- `backend/.env.example`: `PORT`, `NODE_ENV`, `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `ML_SERVICE_URL`, `CLIENT_URL`, `UPLOAD_DIR`
+- `frontend/.env.example`: `VITE_API_URL`
+
+## License & Contributing
+
+MIT License — see [LICENSE](LICENSE) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Dataset Citation
 Spanhol, F. A., Oliveira, L. S., Petitjean, C., & Heutte, L. (2016). *A Dataset for Breast Cancer Histopathological Image Classification.* IEEE Transactions on Biomedical Engineering, 63(7), 1455–1462.
